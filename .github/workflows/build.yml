@@ -25,6 +25,17 @@ jobs:
     - name: Build library
       run: msbuild LicenseManagement.EndUser/LicenseManagement.EndUser.csproj /p:Configuration=Release /p:Platform=AnyCPU
 
+    # The net8 signature-vector tests ARE hermetic — no server, no database, no WMI —
+    # so unlike the net481 integration suite below they run on every push. They are the
+    # guard on the crypto package version: see CHANGELOG 3.4.0.
+    - name: Setup .NET 8 SDK
+      uses: actions/setup-dotnet@v4
+      with:
+        dotnet-version: 8.0.x
+
+    - name: Run net8 signature-vector tests
+      run: dotnet test LicenseManagement.EndUser.Net8.Tests/LicenseManagement.EndUser.Net8.Tests.csproj --configuration Release --logger "console;verbosity=normal"
+
     - name: Restore test project
       run: nuget restore LicenseManagement.EndUser.Test/LicenseManagement.EndUser.Test.csproj -PackagesDirectory packages
 

@@ -1,0 +1,43 @@
+<Project Sdk="Microsoft.NET.Sdk">
+
+  <!--
+    Signature-vector tests for the net8.0-windows build.
+
+    WHY THIS PROJECT EXISTS SEPARATELY FROM LicenseManagement.EndUser.Test:
+    the existing test project targets net481, so it exercises the BCL's
+    System.Security.Cryptography.Xml and never touches the NuGet package that the
+    net8 leg resolves. Any change to that package version is therefore invisible to
+    it. These tests reference the net8 sibling project directly, so they run against
+    whatever version LicenseManagement.EndUser.Net8.csproj pins.
+
+    They are offline and hermetic — no server, no registry, no WMI — so unlike the
+    net481 integration suite they can run in CI.
+  -->
+
+  <PropertyGroup>
+    <TargetFramework>net8.0-windows</TargetFramework>
+    <Nullable>disable</Nullable>
+    <ImplicitUsings>disable</ImplicitUsings>
+    <IsPackable>false</IsPackable>
+    <!-- Same strong-name key as the library, so the InternalsVisibleTo grant in
+         LicenseManagement.EndUser\Properties\AssemblyInfo.cs applies. -->
+    <SignAssembly>true</SignAssembly>
+    <AssemblyOriginatorKeyFile>..\LicenseManagement.EndUser\HymmaLm.snk</AssemblyOriginatorKeyFile>
+    <NoWarn>$(NoWarn);CA1416</NoWarn>
+  </PropertyGroup>
+
+  <ItemGroup>
+    <PackageReference Include="Microsoft.NET.Test.Sdk" Version="17.11.1" />
+    <PackageReference Include="xunit" Version="2.9.2" />
+    <PackageReference Include="xunit.runner.visualstudio" Version="2.8.2" />
+  </ItemGroup>
+
+  <ItemGroup>
+    <ProjectReference Include="..\LicenseManagement.EndUser.Net8\LicenseManagement.EndUser.Net8.csproj" />
+  </ItemGroup>
+
+  <ItemGroup>
+    <None Include="Vectors\**\*.xml" CopyToOutputDirectory="PreserveNewest" />
+  </ItemGroup>
+
+</Project>

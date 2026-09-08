@@ -12,7 +12,9 @@ namespace LicenseManagement.EndUser.Signature.Handlers
     {
         public LicenseSignatureValidationHandler() { }
 
-        bool IsSigValid(LicHandlingContext context)
+        // internal (not private) so the net8 test project can drive the real verification
+        // path with frozen signature vectors instead of re-implementing it.
+        internal bool IsSigValid(LicHandlingContext context)
         {
             if (string.IsNullOrEmpty(context.PublisherPreferences.PublicKey))
                 return false;
@@ -44,7 +46,7 @@ namespace LicenseManagement.EndUser.Signature.Handlers
         // hands a private key (which contains the public key as a subset), the signature
         // would still verify but the publisher's private key would be embedded in every
         // shipped binary. Refuse to load it.
-        private static bool IsPublicOnlyKey(string xmlKey)
+        internal static bool IsPublicOnlyKey(string xmlKey)
         {
             return xmlKey.IndexOf("<P>", StringComparison.Ordinal) < 0
                 && xmlKey.IndexOf("<Q>", StringComparison.Ordinal) < 0

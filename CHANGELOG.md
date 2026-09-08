@@ -5,6 +5,34 @@ All notable changes to this project will be documented in this file.
 The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/),
 and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
 
+## [3.4.0] - 2026-09-09
+
+### Security
+- **net8 dependencies moved to 10.0.12.** `System.Security.Cryptography.Xml`
+  and `System.Management` were pinned at `9.0.17`, which carries
+  [GHSA-23rf-6693-g89p](https://github.com/advisories/GHSA-23rf-6693-g89p) and
+  four sibling advisories (affected range 9.0.0-9.0.17, fixed in 9.0.18). A
+  Black Duck scan on an Autodesk App Store submission rejected the package over
+  exactly this. 10.0.x was chosen over 9.0.18+ because the whole 9.0.x line
+  leaves support on 10 November 2026, while 10.0.x is serviced to November 2028.
+
+### Notes
+- **This is not a .NET 10 migration.** The assembly still targets
+  `net8.0-windows`; the 10.0.x packages ship a real `lib/net8.0` asset, so
+  consumers keep running on .NET 8 hosts. That matters for Autodesk Inventor,
+  where 2025.0-2025.4 and 2026.0-2026.3 host .NET 8 while 2025.5, 2026.4 and
+  2027 host .NET 10 — one `net8.0-windows` assembly covers both.
+- The `net481` build is untouched, so SOLIDWORKS consumers are unaffected.
+
+### Added
+- `LicenseManagement.EndUser.Net8.Tests` — an offline, hermetic test project for
+  the net8 leg. The existing `LicenseManagement.EndUser.Test` targets net481 and
+  therefore exercises the BCL's XML-DSig implementation, never the NuGet package,
+  so it could not have caught a regression here. The new suite verifies licence
+  documents signed under 9.0.17 against the current stack, plus tamper,
+  wrong-key, signature-wrapping and private-key-material rejection.
+- `LicenseSignatureValidationHandler.IsSigValid` and `IsPublicOnlyKey` are now
+  `internal` rather than private so those tests drive the real code path.
 ## [3.3.0] - 2026-08-26
 
 ### Added

@@ -47,10 +47,18 @@
     <PackageReference Include="DeviceId.Windows" Version="6.9.0" />
     <PackageReference Include="DeviceId.Windows.Wmi" Version="6.9.0" />
     <PackageReference Include="Newtonsoft.Json" Version="13.0.3" />
-    <!-- 9.0.x ships net8.0 assets; pinned to match DeviceId.Windows.Wmi's floor (>=9.0.3)
-         and to avoid the known advisories in System.Security.Cryptography.Xml 8.0.2. -->
-    <PackageReference Include="System.Management" Version="9.0.17" />
-    <PackageReference Include="System.Security.Cryptography.Xml" Version="9.0.17" />
+    <!-- 10.0.x, NOT because this assembly targets .NET 10 - it targets net8.0-windows and
+         must stay there, because Inventor 2025.0-2025.4 and 2026.0-2026.3 host .NET 8 while
+         2025.5, 2026.4 and 2027 host .NET 10, and a net8 assembly runs on both. These
+         packages ship a real lib/net8.0 asset at 10.0.x, so the bump is a version change
+         only. The reason for it: System.Security.Cryptography.Xml 9.0.0-9.0.17 carry
+         GHSA-23rf-6693-g89p and four sibling advisories, which failed an Autodesk App Store
+         Black Duck scan; and the whole 9.0.x line leaves support on 10 Nov 2026, the same
+         day as 8.0.x, while 10.0.x is serviced to Nov 2028. Comfortably above
+         DeviceId.Windows.Wmi's System.Management floor of >=9.0.3.
+         LicenseManagement.EndUser.Net8.Tests pins this with frozen signature vectors. -->
+    <PackageReference Include="System.Management" Version="10.0.12" />
+    <PackageReference Include="System.Security.Cryptography.Xml" Version="10.0.12" />
   </ItemGroup>
 
 </Project>
