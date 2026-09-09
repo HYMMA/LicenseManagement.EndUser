@@ -5,6 +5,14 @@ All notable changes to this project will be documented in this file.
 The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/),
 and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
 
+## [3.4.1] - 2026-09-09
+
+### Fixed
+- The package version and the assembly's own `AssemblyFileVersion` are kept in
+  separate files, and 3.4.0 shipped a DLL still stamped `3.3.0.0`. Nothing
+  malfunctioned, but anyone reading the version off the binary during a support
+  call would have been told the wrong release. The stamp now matches, and
+  `publish.yml` fails the release if the two ever disagree again.
 ## [3.4.0] - 2026-09-09
 
 ### Security
