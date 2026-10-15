@@ -32,7 +32,15 @@ namespace LicenseManagement.EndUser
             // factory's connection-lease recycle. Without it this long-lived, process-wide
             // Lazy<HttpClient> would pin connections to the first resolved IP forever, so a
             // server IP/failover change would break license checks until the host restarts.
-            var handler = new SocketsHttpHandler { PooledConnectionLifetime = TimeSpan.FromMinutes(2) };
+            // DefaultProxyCredentials: on a company network the system proxy (static, PAC or
+            // WPAD - SocketsHttpHandler reads them all) usually wants the signed-in user's
+            // Windows credentials, which the browser sends automatically. Without them the
+            // proxy answers 407 and the licence check fails while the browser works.
+            var handler = new SocketsHttpHandler
+            {
+                PooledConnectionLifetime = TimeSpan.FromMinutes(2),
+                DefaultProxyCredentials = System.Net.CredentialCache.DefaultCredentials
+            };
             var client = new HttpClient(handler) { BaseAddress = new Uri(baseAddress) };
 #else
             var client = new PerHostHttpClientFactory().GetHttpClient(baseAddress);

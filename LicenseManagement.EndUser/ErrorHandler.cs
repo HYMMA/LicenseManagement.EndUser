@@ -18,8 +18,9 @@ namespace LicenseManagement.EndUser
         }
 
         // Both code paths must surface the same typed exception for the same underlying failure.
-        // HttpRequestException historically meant "no network"; map it to NetworkUnavailableException
-        // so callers can branch on it cleanly instead of pattern-matching on free-form message text.
+        // HttpRequestException means the request never got an HTTP answer; map it to
+        // NetworkUnavailableException with the cause (DNS, TLS, proxy...) so callers can branch on
+        // Reason and the user reads what actually failed instead of a generic "could not connect".
         private static Exception Translate(Exception source)
         {
             switch (source)
@@ -27,9 +28,7 @@ namespace LicenseManagement.EndUser
                 case null:
                     return new InvalidOperationException("ErrorHandler invoked without an exception in context.");
                 case HttpRequestException httpEx:
-                    return new NetworkUnavailableException(
-                        "Could not connect to the license server. Check your internet connection, DNS, and firewall/proxy settings.",
-                        httpEx);
+                    return NetworkUnavailableException.FromHttpRequestException(httpEx, LicenseHandlingOptions.ServerHost);
                 default:
                     return source;
             }

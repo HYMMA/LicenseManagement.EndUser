@@ -43,5 +43,9 @@ namespace LicenseManagement.EndUser
         /// Must be set before the first API call — the HTTP client is initialized lazily and caches the value.
         /// </summary>
         public static string ServerBaseAddress { get; set; } = Constants.BaseAddress;
+
+        /// <summary>Host part of <see cref="ServerBaseAddress"/>, for messages and allow-list advice.</summary>
+        internal static string ServerHost =>
+            Uri.TryCreate(ServerBaseAddress ?? Constants.BaseAddress, UriKind.Absolute, out var uri) ? uri.Host : "the license server";
     }
 }

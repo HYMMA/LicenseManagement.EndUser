@@ -139,6 +139,8 @@
     <Compile Include="Signature\Handlers\LicenseSignatureValidationHandler.cs" />
     <Compile Include="License\Handlers\LastLicenseHandler.cs" />
     <Compile Include="Registers\LicenseRegister.cs" />
+    <Compile Include="Registers\LicenseFileLocation.cs" />
+    <Compile Include="Registers\LicenseFileImporter.cs" />
     <Compile Include="Models\ComputerModel.cs" />
     <Compile Include="Models\DbModelWithDate.cs" />
     <Compile Include="Models\LicenseModel.cs" />
