@@ -14,43 +14,37 @@ namespace LicenseManagement.EndUser.Registrars
             this.context = context;
         }
 
-        static string GetDefaultFullFileName(string subFolderName, string fileName)
-        {
-            // Defence in depth: even though PathHelper.RemoveInvalidFileNameChars strips most
-            // dangerous chars, verify the resolved path is contained inside DefaultLicFileRootDir.
-            // A malicious ProductId of e.g. "..\..\Windows\System32\anything" must NOT escape the root.
-            var combined = Path.Combine(Constants.DefaultLicFileRootDir, subFolderName, fileName + ".lic");
-            var fullCombined = Path.GetFullPath(combined);
-            var fullRoot = Path.GetFullPath(Constants.DefaultLicFileRootDir);
-            if (!fullCombined.StartsWith(fullRoot, StringComparison.OrdinalIgnoreCase))
-                throw new InvalidOperationException("Resolved license file path escapes the configured root directory.");
-            return fullCombined;
-        }
+        static string GetDefaultFullFileName(string subFolderName, string fileName) =>
+            LicenseFileLocation.GetFilePath(subFolderName, fileName);
+
         /// <summary>
         /// this method is public for testing only, this method will return the default full file name of a license file which is based on the product name and the publisher id
         /// </summary>
         /// <param name="productName">the name of the product</param>
         /// <returns>full file name of the lic file</returns>
+        /// <remarks>
+        /// The current user's own file wins. The registry pointer is only a fallback: it lives in
+        /// HKLM (machine-wide) but records whichever user's %LOCALAPPDATA% wrote it - on real
+        /// machines it pointed into C:\Users\Default - so trusting it first hid a file the user
+        /// had just put in the right place.
+        /// </remarks>
         public string ResolveFileName(string productName)
         {
             var validLicFileName = PathHelper.RemoveInvalidFileNameChars(productName);
-            //Get File name from registry
-            var read = MainRegistryKeyInHKLM.TryReadFrom(context.PublisherPreferences.VendorId, validLicFileName, out string fullFileName);
-            if (!read || !File.Exists(fullFileName))
-            {
-                fullFileName = GetDefaultFullFileName(context.PublisherPreferences.VendorId, validLicFileName);
+            var defaultFileName = GetDefaultFullFileName(context.PublisherPreferences.VendorId, validLicFileName);
+            if (File.Exists(defaultFileName))
+                return defaultFileName;
 
-                // Backwards compatibility: check for old files without .lic extension
-                if (!File.Exists(fullFileName))
-                {
-                    var oldFileName = Path.Combine(Constants.DefaultLicFileRootDir, context.PublisherPreferences.VendorId, validLicFileName);
-                    if (File.Exists(oldFileName))
-                    {
-                        fullFileName = oldFileName;
-                    }
-                }
-            }
-            return fullFileName;
+            var read = MainRegistryKeyInHKLM.TryReadFrom(context.PublisherPreferences.VendorId, validLicFileName, out string registered);
+            if (read && File.Exists(registered))
+                return registered;
+
+            // Backwards compatibility: old files without the .lic extension
+            var oldFileName = Path.Combine(Constants.DefaultLicFileRootDir, context.PublisherPreferences.VendorId, validLicFileName);
+            if (File.Exists(oldFileName))
+                return oldFileName;
+
+            return defaultFileName;
         }
 
         /// <summary>
@@ -104,7 +98,8 @@ namespace LicenseManagement.EndUser.Registrars
         {
             var licFileName = context.PublisherPreferences.ProductId;
             var validName = PathHelper.RemoveInvalidFileNameChars(licFileName);
-            var fullFileName = ResolveFileName(validName);
+            // always the current user's own folder - never wherever a stale registry pointer leads
+            var fullFileName = GetDefaultFullFileName(context.PublisherPreferences.VendorId, validName);
 
             try
             {

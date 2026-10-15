@@ -203,10 +203,26 @@ namespace LicenseManagement.EndUser.Utilities
                         logger.Log(LicenseLogLevel.Warning,
                             $"HTTP {method.Method} /{relativePath} attempt {attempt}/{attempts} timed out after {LicenseHandlingOptions.RequestTimeout.TotalSeconds:F1}s");
                         response?.Dispose();
-                        lastTransient = new NetworkUnavailableException(
-                            $"Request to /{relativePath} timed out after {LicenseHandlingOptions.RequestTimeout.TotalSeconds:F1}s.",
-                            null);
+                        lastTransient = NetworkUnavailableException.ForTimeout(
+                            LicenseHandlingOptions.ServerHost, LicenseHandlingOptions.RequestTimeout);
                         await Task.Delay(ComputeBackoff(null, attempt, deadline), cancellationToken).ConfigureAwait(false);
+                    }
+                    catch (HttpRequestException ex)
+                    {
+                        // Final attempt: log it (the cause, e.g. DNS, is only in here), and let
+                        // ErrorHandler translate it into NetworkUnavailableException.
+                        logger.Log(LicenseLogLevel.Warning,
+                            $"HTTP {method.Method} /{relativePath} attempt {attempt}/{attempts} failed (giving up): {ex.Message} [{NetworkUnavailableException.Classify(ex)}]", ex);
+                        response?.Dispose();
+                        throw;
+                    }
+                    catch (TaskCanceledException) when (!cancellationToken.IsCancellationRequested)
+                    {
+                        // Final attempt timed out: report a timeout, not "A task was canceled".
+                        logger.Log(LicenseLogLevel.Warning,
+                            $"HTTP {method.Method} /{relativePath} attempt {attempt}/{attempts} timed out after {LicenseHandlingOptions.RequestTimeout.TotalSeconds:F1}s (giving up)");
+                        response?.Dispose();
+                        throw NetworkUnavailableException.ForTimeout(LicenseHandlingOptions.ServerHost, LicenseHandlingOptions.RequestTimeout);
                     }
                 }
             }

@@ -5,6 +5,37 @@ All notable changes to this project will be documented in this file.
 The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/),
 and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
 
+## [3.5.0] - 2026-10-15
+
+### Added
+- **`LicenseFileImporter`** installs a license file the user got outside the SDK -
+  downloaded from the vendor's portal or received by email - for computers that
+  can't reach the license server. The file is checked exactly as a launch checks it
+  (vendor signature, product, this computer) before it replaces anything, so a wrong
+  or tampered file never displaces a working one.
+- **`LicenseFileLocation`** exposes the license folder, including the
+  `%localappdata%\License-Management.com\{VendorId}` form the portal and emails tell
+  users to open, so a host UI shows the same path.
+- **`NetworkUnavailableException.Reason` and `.Host`.** A transport failure now says
+  what failed - DNS, TLS, proxy, timeout or connection - and the message names the
+  host to allow. It used to read "could not connect" for everything, which sent an
+  App Store reviewer whose DNS returned no record for the server (11004) to check an
+  internet connection that was fine.
+
+### Fixed
+- **The current user's license file now wins over the registry pointer.** The pointer
+  lives in HKLM (machine-wide) but records whichever user's `%LOCALAPPDATA%` wrote it,
+  and on real machines it pointed into `C:\Users\Default`. It was trusted first, so a
+  file placed in the right folder was ignored. Files are also always WRITTEN to the
+  current user's folder now, never wherever the pointer led.
+- The final attempt of a request that timed out surfaced as "A task was canceled";
+  it is now a `NetworkUnavailableException` with `Reason = Timeout`. The final
+  attempt of a failed request is now logged too - it carries the cause.
+- **net8: the signed-in user's credentials are offered to the system proxy**
+  (`DefaultProxyCredentials`), as a browser does. An authenticating company proxy
+  answered 407 and the license check failed while the browser worked. The net481
+  build is unchanged.
+
 ## [3.4.1] - 2026-09-09
 
 ### Fixed
