@@ -56,6 +56,18 @@ jobs:
           throw "Version mismatch: tag/nuspec is $tag but AssemblyFileVersion is $file ($($info.Name))"
         }
         echo "AssemblyFileVersion $file matches $tag"
+    # nuget pack takes the package version from the nuspec, not the tag: a tag must never publish
+    # under another number, so stop before pack when they differ.
+    - name: Check nuspec version matches the tag
+      shell: pwsh
+      run: |
+        $tag = "${{ steps.get_version.outputs.VERSION }}"
+        [xml]$spec = Get-Content LicenseManagement.EndUser/nugetSpec.nuspec -Raw
+        $nuspec = $spec.package.metadata.version
+        if ($nuspec -ne $tag) {
+          throw "Version mismatch: tag is $tag but nugetSpec.nuspec <version> is $nuspec"
+        }
+        echo "nuspec version $nuspec matches $tag"
     - name: Check if NuGet package already exists
       id: check_nuget
       shell: pwsh
