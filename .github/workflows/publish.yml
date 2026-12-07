@@ -8,6 +8,12 @@ on:
 jobs:
   publish:
     runs-on: windows-latest
+    # Trusted publishing: nuget.org trusts this repo's publish.yml (policy owner HYMMA, package
+    # LicenseManagement.EndUser) and swaps the job's GitHub OIDC token for a short-lived API key.
+    # contents: write is for the GitHub release step.
+    permissions:
+      contents: write
+      id-token: write
 
     steps:
     - uses: actions/checkout@v4
@@ -97,11 +103,18 @@ jobs:
       if: steps.check_nuget.outputs.EXISTS != 'true'
       run: nuget pack LicenseManagement.EndUser/nugetSpec.nuspec -OutputDirectory nupkg
 
+    - name: NuGet login (trusted publishing)
+      id: nuget_login
+      if: steps.check_nuget.outputs.EXISTS != 'true'
+      uses: NuGet/login@v1
+      with:
+        user: HYMMA
+
     - name: Push to NuGet
       if: steps.check_nuget.outputs.EXISTS != 'true'
       shell: pwsh
       run: |
-        Get-ChildItem nupkg/*.nupkg | ForEach-Object { nuget push $_.FullName -ApiKey ${{ secrets.NUGET_API_KEY }} -Source https://api.nuget.org/v3/index.json -SkipDuplicate }
+        Get-ChildItem nupkg/*.nupkg | ForEach-Object { nuget push $_.FullName -ApiKey ${{ steps.nuget_login.outputs.NUGET_API_KEY }} -Source https://api.nuget.org/v3/index.json -SkipDuplicate }
 
     - name: Extract changelog for this version
       id: changelog
