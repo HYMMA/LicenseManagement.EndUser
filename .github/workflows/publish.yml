@@ -8,6 +8,12 @@ on:
 jobs:
   publish:
     runs-on: windows-latest
+    # Trusted publishing: nuget.org trusts this repo's publish.yml (policy owner HYMMA, package
+    # LicenseManagement.EndUser) and swaps the job's GitHub OIDC token for a short-lived API key.
+    # contents: write is for the GitHub release step.
+    permissions:
+      contents: write
+      id-token: write
 
     steps:
     - uses: actions/checkout@v4
@@ -50,6 +56,18 @@ jobs:
           throw "Version mismatch: tag/nuspec is $tag but AssemblyFileVersion is $file ($($info.Name))"
         }
         echo "AssemblyFileVersion $file matches $tag"
+    # nuget pack takes the package version from the nuspec, not the tag: a tag must never publish
+    # under another number, so stop before pack when they differ.
+    - name: Check nuspec version matches the tag
+      shell: pwsh
+      run: |
+        $tag = "${{ steps.get_version.outputs.VERSION }}"
+        [xml]$spec = Get-Content LicenseManagement.EndUser/nugetSpec.nuspec -Raw
+        $nuspec = $spec.package.metadata.version
+        if ($nuspec -ne $tag) {
+          throw "Version mismatch: tag is $tag but nugetSpec.nuspec <version> is $nuspec"
+        }
+        echo "nuspec version $nuspec matches $tag"
     - name: Check if NuGet package already exists
       id: check_nuget
       shell: pwsh
@@ -97,11 +115,20 @@ jobs:
       if: steps.check_nuget.outputs.EXISTS != 'true'
       run: nuget pack LicenseManagement.EndUser/nugetSpec.nuspec -OutputDirectory nupkg
 
+    - name: NuGet login (trusted publishing)
+      id: nuget_login
+      if: steps.check_nuget.outputs.EXISTS != 'true'
+      uses: NuGet/login@8d196754b4036150537f80ac539e15c2f1028841 # v1 (= v1.2.0)
+      with:
+        user: HYMMA
+
     - name: Push to NuGet
       if: steps.check_nuget.outputs.EXISTS != 'true'
       shell: pwsh
+      env:
+        NUGET_API_KEY: ${{ steps.nuget_login.outputs.NUGET_API_KEY }}
       run: |
-        Get-ChildItem nupkg/*.nupkg | ForEach-Object { nuget push $_.FullName -ApiKey ${{ secrets.NUGET_API_KEY }} -Source https://api.nuget.org/v3/index.json -SkipDuplicate }
+        Get-ChildItem nupkg/*.nupkg | ForEach-Object { nuget push $_.FullName -ApiKey $env:NUGET_API_KEY -Source https://api.nuget.org/v3/index.json -SkipDuplicate }
 
     - name: Extract changelog for this version
       id: changelog
