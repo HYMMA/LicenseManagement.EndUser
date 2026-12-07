@@ -217,6 +217,27 @@ namespace LicenseManagement.EndUser.Net8.Tests
         }
 
         [Fact]
+        public void Uninstall_ends_as_success_with_nothing_written_when_the_refetched_license_is_test_mode()
+        {
+            // the uninstall frees the seat (PATCH 204), then UnregisterReceiptHandler switches the
+            // context to Launch and re-fetches; that test-mode license must not fail the uninstall
+            var existing = InstallExisting("<existing/>");
+            var context = new LicHandlingContext(Preferences()) { ContextEnvironment = HandlerStrategy.UnInstall };
+            new License.Handlers.UnregisterReceiptHandler().GetNewLicenseFromServer(context);
+            Assert.True(context.SeatFreed);
+            Assert.Equal(HandlerStrategy.Launch, context.ContextEnvironment);
+
+            context.SetLicenseData(Sign(ProductId, ThisMachine, liveMode: false), isFromServer: true);
+            var succeeded = 0;
+            context.OnLicenseHandledSuccessfully += _ => succeeded++;
+
+            new License.Handlers.LicenseParsingHandler().HandleContext(context);
+
+            Assert.Equal(1, succeeded);
+            Assert.Equal("<existing/>", File.ReadAllText(existing));
+        }
+
+        [Fact]
         public void The_opt_in_is_off_unless_the_vendor_sets_it()
         {
             var prefs = new PublisherPreferences(_vendorId, ProductId, "PUB_FIXTURE");

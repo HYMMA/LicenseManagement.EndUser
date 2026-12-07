@@ -13,21 +13,39 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
   like a live one; it is now refused at launch and install with
   `TestModeLicenseException`, and by `LicenseFileImporter` with
   `LicenseImportOutcome.TestModeLicense`. A refused license is never written to
-  the license folder, so a working file stays. Uninstall is not affected (it
-  grants nothing; it frees this computer's seat). A license without a `LiveMode`
-  element (older files) is live, as before.
+  the license folder, so a working file stays. Uninstall still frees this
+  computer's seat for a test-mode license; when the license it re-fetches
+  afterwards is test-mode and refused, the uninstall ends as a success and
+  writes nothing. A license without a `LiveMode` element (older files) is
+  live, as before.
 - **Upgrading: test builds need the opt-in.** If your test builds use a test API
   key (test mode), set `PublisherPreferences.AllowTestModeLicenses = true` in
   those builds' code. It is code only: there is no environment variable, file or
   registry value for it, so a customer cannot turn it on. Release builds leave it
   unset.
 
+### Open before the Wpf / Avalonia UI packages move to 4.0.0
+- The refused license's model is already in `LicHandlingContext.LicenseModel`
+  (`LicenseParsingHandler` stores it before the check): both UI packages draw
+  its status, dates and buyer email behind the error. They must not.
+- Avalonia shows "An unexpected error occurred" for `TestModeLicenseException`;
+  it must show the exception's message.
+- Neither UI package can pass `AllowTestModeLicenses`; add it in code only. It
+  must never come from WPF's app.config loader.
+
 ### Added
 - `LicenseModel.LiveMode`, `PublisherPreferences.AllowTestModeLicenses`,
   `TestModeLicenseException`, `LicenseImportOutcome.TestModeLicense`.
 
-`AssemblyVersion` stays `3.0.0.0` (no binding redirect needed);
-`AssemblyFileVersion` is `4.0.0.0`.
+`AssemblyVersion` and `AssemblyFileVersion` are `4.0.0.0`. The assembly identity
+changes with the major so that, in a host process shared by several add-ins, a
+3.x copy loaded first cannot serve a 4.0 consumer without the refusal (.NET
+Framework loads both; .NET's default load context fails loudly instead).
+Assemblies built against 3.x that load alongside it (the Wpf / Avalonia UI
+packages) should be rebuilt against 4.0; add-ins that resolve the SDK by file
+name through `AssemblyResolve` keep working without a binding redirect. In a
+.NET host, add-ins of the same publisher that share the default load context
+should move to 4.0 together.
 
 ## [3.5.0] - 2026-10-15
 
