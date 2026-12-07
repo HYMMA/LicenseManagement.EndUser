@@ -40,7 +40,7 @@ using System.Runtime.InteropServices;
 [assembly: AssemblyVersion("4.0.0.0")]
 // Keep in step with <version> in nugetSpec.nuspec: AssemblyFileVersion identifies the release,
 // and publish.yml fails the build if the two disagree.
-[assembly: AssemblyFileVersion("4.0.0.0")]
+[assembly: AssemblyFileVersion("4.0.1.0")]
 
 // Test project is signed with the same HymmaLm.snk so it can access internals (the *ApiEndPoint
 // classes, the chain handlers, etc.). Public key extracted with `sn -p HymmaLm.snk` then dumped as hex.
