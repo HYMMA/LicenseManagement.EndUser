@@ -33,6 +33,28 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 - Neither UI package can pass `AllowTestModeLicenses`; add it in code only. It
   must never come from WPF's app.config loader.
 
+### Integration suite (LicenseManagement.EndUser.Test), known failures
+Run against a local server on the integration databases, freshly seeded each run:
+55 of 68 pass, for 4.0.0 and for 3.5.0 (master) alike. The same 13 fail on both,
+none of them because of the test-mode refusal (the suite's `MST_` key is live, so
+its licenses carry `LiveMode` true):
+- `LicenseStatusTests.ShouldDetect_ExpiredLicense`
+- `LicenseStatusTests.ShouldDetect_ReceiptExpired`
+- `LicenseStrategyTests.OnLaunch_ShouldAlways_SetStatus` (Expired, ReceiptExpired)
+- `LicenseStrategyTests.OnUninstall_FromServer_shouldUnregisterComputer` (ReceiptExpired)
+- `LicenseStrategyTests.OnUninstall_ShouldGetLicOnline`
+- `LicenseStrategyTests.OnUninstall_ShouldUseHardwareMachineId_NotLicFileComputerId`
+- `LicenseStrategyTests.OnUninstall_WhenNoLicFileOnDisk_ShouldSucceedViaApiChain`
+- `LicenseStrategyTests.OnUninstall_WrittenLicFile_ShouldBeInUnregisteredState`
+  (InvalidTrial, ReceiptExpired, ReceiptUnregistered, Valid, ValidTrial)
+
+The suite's `TestServer` asks for `GET api/PublicKey`, which the server answers 404:
+that endpoint no longer exists. The SDK itself has fetched the key from
+`api/signingKeys/.xml` in every 3.x release; with a client key the live server
+answers that with the `<RSAKeyValue>`, so shipped add-ins are not affected. The
+fixture should switch to `signingKeys/.xml`. Seeding the database with `sqlcmd`
+needs `-I` (QUOTED_IDENTIFIER on).
+
 ### Added
 - `LicenseModel.LiveMode`, `PublisherPreferences.AllowTestModeLicenses`,
   `TestModeLicenseException`, `LicenseImportOutcome.TestModeLicense`.
