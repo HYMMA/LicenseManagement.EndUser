@@ -31,11 +31,16 @@ using System.Runtime.InteropServices;
 // You can specify all the values or you can default the Build and Revision Numbers
 // by using the '*' as shown below:
 // [assembly: AssemblyVersion("1.0.*")]
-[assembly: AssemblyVersion("3.0.0.0")]
-// Keep in step with <version> in nugetSpec.nuspec. AssemblyVersion deliberately stays on
-// the major so consumers need no binding redirect; AssemblyFileVersion is what identifies the
-// release, and publish.yml now fails the build if the two disagree.
-[assembly: AssemblyFileVersion("3.5.0.0")]
+// AssemblyVersion is the major (X.0.0.0) and changes only when the major does. 4.0.0 refuses
+// test-mode licenses, so its identity must differ from 3.x: in a shared host process (SOLIDWORKS,
+// Inventor load many add-ins) an identity equal to an older copy already loaded would be served
+// that copy, without the refusal. With 4.0.0.0, .NET Framework loads the two side by side and
+// .NET's default load context fails loudly rather than run the old copy. Within a major it stays
+// put so consumers need no binding redirect.
+[assembly: AssemblyVersion("4.0.0.0")]
+// Keep in step with <version> in nugetSpec.nuspec: AssemblyFileVersion identifies the release,
+// and publish.yml fails the build if the two disagree.
+[assembly: AssemblyFileVersion("4.0.0.0")]
 
 // Test project is signed with the same HymmaLm.snk so it can access internals (the *ApiEndPoint
 // classes, the chain handlers, etc.). Public key extracted with `sn -p HymmaLm.snk` then dumped as hex.

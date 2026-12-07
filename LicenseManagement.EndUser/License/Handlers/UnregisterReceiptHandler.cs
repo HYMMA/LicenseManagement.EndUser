@@ -38,8 +38,11 @@ namespace LicenseManagement.EndUser.License.Handlers
             }
         }
 
-        private void GetNewLicenseFromServer(LicHandlingContext context)
+        internal void GetNewLicenseFromServer(LicHandlingContext context)
         {
+            // the seat is free from here on: a test-mode license refused on the re-fetch
+            // below must not turn this uninstall into a failure (ComputerIdValidatorHandler)
+            context.SeatFreed = true;
             //this line will switch the ApiGetLic to StatusHandler which switches to ReceiptUnregisteredHandler
             context.ContextEnvironment = HandlerStrategy.Launch;
             SetNext(new ApiGetLicenseHandler());

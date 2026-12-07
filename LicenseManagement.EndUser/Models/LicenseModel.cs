@@ -92,6 +92,13 @@ namespace LicenseManagement.EndUser.Models
         public LicenseStatusTitles Status { get; set; } = LicenseStatusTitles.Unknown;
 
         /// <summary>
+        /// False for a license issued by the license server's TEST mode (sandbox), which the SDK
+        /// refuses unless <see cref="PublisherPreferences.AllowTestModeLicenses"/> is set. A file
+        /// without this element (older licenses) is live.
+        /// </summary>
+        public bool LiveMode { get; set; } = true;
+
+        /// <summary>
         /// tool to deserialize xml to this type
         /// </summary>
         /// <param name="signedXml"></param>

@@ -48,6 +48,14 @@ namespace LicenseManagement.EndUser
         public bool IsLicenseFreshOutOfServer => _isFromServer;
 
         /// <summary>
+        /// Set by the uninstall once the server has freed this computer's seat (PATCH 204). The
+        /// chain then re-fetches the license under <see cref="HandlerStrategy.Launch"/>; if that
+        /// license is test-mode and refused, the uninstall has still done its job, so it ends as a
+        /// success and nothing is written.
+        /// </summary>
+        internal bool SeatFreed { get; set; }
+
+        /// <summary>
         /// Sets the content of <see cref="SignedLicense"/>. Test-only seam — production code uses
         /// the chain handlers (<c>ApiGetLicenseHandler</c>, <c>LicenseHandlingLaunch.SetNextHandler</c>).
         /// Exposed to the test project via <c>InternalsVisibleTo</c> in AssemblyInfo.cs.

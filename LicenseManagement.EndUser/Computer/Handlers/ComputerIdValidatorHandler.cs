@@ -31,6 +31,21 @@ namespace LicenseManagement.EndUser.Computer.Handlers
         {
             if (IsNameValid(context))
             {
+                // A test-mode license (LiveMode false) is refused at launch and install unless the
+                // vendor's code opted in; this runs before LastLicenseHandler, so a refused license
+                // from the server is never written and the file already there stays. Uninstall's
+                // first pass is let through: it grants nothing, it only frees this computer's seat.
+                // Its second pass (the re-fetch after the PATCH, run as Launch) ends as a success
+                // with nothing written: the seat is already free.
+                if (context.ContextEnvironment != HandlerStrategy.UnInstall &&
+                    context.PublisherPreferences.RefusesTestMode(context.LicenseModel))
+                {
+                    if (context.SeatFreed)
+                        SetNext(new SeatFreedHandler());
+                    else
+                        SetNextError(context, new TestModeLicenseException());
+                    return;
+                }
                 switch (context.ContextEnvironment)
                 {
                     case HandlerStrategy.UnInstall:
@@ -60,6 +75,22 @@ namespace LicenseManagement.EndUser.Computer.Handlers
         {
             SetNextHandler(context);
             return nextHandler.HandleContextAsync(context);
+        }
+
+        /// <summary>
+        /// Ends an uninstall whose re-fetched license is a refused test-mode one: the seat is
+        /// already free, so it reports success and writes nothing.
+        /// </summary>
+        sealed class SeatFreedHandler : LicenseValidationHandler
+        {
+            public override void HandleContext(LicHandlingContext context)
+                => context.RaiseOnLicenseHandledSuccessfully();
+
+            public override Task HandleContextAsync(LicHandlingContext context)
+            {
+                context.RaiseOnLicenseHandledSuccessfully();
+                return Task.CompletedTask;
+            }
         }
     }
 }

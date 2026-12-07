@@ -90,6 +90,21 @@ namespace LicenseManagement.EndUser
         public uint ValidDays { get; set; } = 90;
 
         /// <summary>
+        /// Accept licenses issued by the license server's TEST mode (LiveMode false). Default
+        /// <c>false</c>: a test-mode license is refused with <see cref="Exceptions.TestModeLicenseException"/>
+        /// at launch and install, and by <see cref="LicenseFileImporter"/> (outcome
+        /// <see cref="LicenseImportOutcome.TestModeLicense"/>), and is never written to the license folder.
+        /// Set it in code in your own TEST builds only (the ones that use a test API key). There is
+        /// deliberately no environment variable, file or registry value for it, so a customer cannot
+        /// turn it on.
+        /// </summary>
+        public bool AllowTestModeLicenses { get; set; }
+
+        /// <summary>True when <paramref name="license"/> is a test-mode license these preferences refuse.</summary>
+        internal bool RefusesTestMode(Models.LicenseModel license) =>
+            license != null && !license.LiveMode && !AllowTestModeLicenses;
+
+        /// <summary>
         /// Invokes the BeforeLicensePost event and returns any metadata provided by the handler
         /// </summary>
         internal Dictionary<string, string> OnBeforeLicensePost(string macAddress, string computerName, string productId)
