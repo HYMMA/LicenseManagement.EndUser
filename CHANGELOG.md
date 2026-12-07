@@ -5,6 +5,30 @@ All notable changes to this project will be documented in this file.
 The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/),
 and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
 
+## [4.0.0] - Unreleased
+
+### Changed (behaviour change)
+- **Test-mode licenses are refused by default.** A license issued by the license
+  server's test mode (sandbox) carries `LiveMode` false. It used to be accepted
+  like a live one; it is now refused at launch and install with
+  `TestModeLicenseException`, and by `LicenseFileImporter` with
+  `LicenseImportOutcome.TestModeLicense`. A refused license is never written to
+  the license folder, so a working file stays. Uninstall is not affected (it
+  grants nothing; it frees this computer's seat). A license without a `LiveMode`
+  element (older files) is live, as before.
+- **Upgrading: test builds need the opt-in.** If your test builds use a test API
+  key (test mode), set `PublisherPreferences.AllowTestModeLicenses = true` in
+  those builds' code. It is code only: there is no environment variable, file or
+  registry value for it, so a customer cannot turn it on. Release builds leave it
+  unset.
+
+### Added
+- `LicenseModel.LiveMode`, `PublisherPreferences.AllowTestModeLicenses`,
+  `TestModeLicenseException`, `LicenseImportOutcome.TestModeLicense`.
+
+`AssemblyVersion` stays `3.0.0.0` (no binding redirect needed);
+`AssemblyFileVersion` is `4.0.0.0`.
+
 ## [3.5.0] - 2026-10-15
 
 ### Added

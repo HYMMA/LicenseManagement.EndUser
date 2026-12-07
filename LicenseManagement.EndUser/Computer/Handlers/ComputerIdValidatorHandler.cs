@@ -31,6 +31,16 @@ namespace LicenseManagement.EndUser.Computer.Handlers
         {
             if (IsNameValid(context))
             {
+                // A test-mode license (LiveMode false) is refused at launch and install unless the
+                // vendor's code opted in; this runs before LastLicenseHandler, so a refused license
+                // from the server is never written and the file already there stays. Uninstall is
+                // let through: it grants nothing, it only frees this computer's seat on the server.
+                if (context.ContextEnvironment != HandlerStrategy.UnInstall &&
+                    context.PublisherPreferences.RefusesTestMode(context.LicenseModel))
+                {
+                    SetNextError(context, new TestModeLicenseException());
+                    return;
+                }
                 switch (context.ContextEnvironment)
                 {
                     case HandlerStrategy.UnInstall:

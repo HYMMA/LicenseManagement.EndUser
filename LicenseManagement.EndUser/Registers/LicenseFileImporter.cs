@@ -22,7 +22,10 @@ namespace LicenseManagement.EndUser
         /// <summary>The file is for a different computer.</summary>
         WrongComputer,
         /// <summary>The file could not be written to the license folder.</summary>
-        WriteFailed
+        WriteFailed,
+        /// <summary>The file is a test-mode license (LiveMode false) and
+        /// <see cref="PublisherPreferences.AllowTestModeLicenses"/> is not set; nothing was written.</summary>
+        TestModeLicense
     }
 
     /// <summary>What happened to an imported file, with a message written for the end user.</summary>
@@ -111,6 +114,10 @@ namespace LicenseManagement.EndUser
             if (!thisComputer)
                 return new LicenseImportResult(LicenseImportOutcome.WrongComputer,
                     $"This license file is for the computer {model.Computer?.Name ?? "another computer"}. Download the file for this computer.", license: model);
+
+            if (preferences.RefusesTestMode(model))
+                return new LicenseImportResult(LicenseImportOutcome.TestModeLicense,
+                    Exceptions.TestModeLicenseException.DefaultMessage, license: model);
 
             context.LicenseModel = model;
             if (!new LicenseRegister(context).TryWrite())

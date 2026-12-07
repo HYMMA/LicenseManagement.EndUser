@@ -154,6 +154,81 @@ namespace LicenseManagement.EndUser.Net8.Tests
             Assert.True(File.Exists(LicenseFileLocation.GetFilePath(_vendorId, ProductId)));
         }
 
+        // ---------- test-mode licences (LiveMode false) are refused unless the vendor opts in ----------
+
+        [Fact]
+        public void A_test_mode_file_is_refused_and_the_existing_file_is_left_alone()
+        {
+            var existing = InstallExisting("<existing/>");
+
+            var result = LicenseFileImporter.ImportContent(Preferences(), Sign(ProductId, ThisMachine, liveMode: false));
+
+            Assert.Equal(LicenseImportOutcome.TestModeLicense, result.Outcome);
+            Assert.Equal(Exceptions.TestModeLicenseException.DefaultMessage, result.Message);
+            Assert.False(result.License.LiveMode);
+            Assert.Equal("<existing/>", File.ReadAllText(existing));
+        }
+
+        [Fact]
+        public void A_test_mode_file_is_installed_when_the_vendor_opts_in()
+        {
+            var prefs = Preferences();
+            prefs.AllowTestModeLicenses = true;
+
+            var result = LicenseFileImporter.ImportContent(prefs, Sign(ProductId, ThisMachine, liveMode: false));
+
+            Assert.True(result.Succeeded, result.Message);
+            Assert.True(File.Exists(LicenseFileLocation.GetFilePath(_vendorId, ProductId)));
+        }
+
+        [Fact]
+        public void A_file_without_LiveMode_is_live_and_installed()
+        {
+            var result = LicenseFileImporter.ImportContent(Preferences(), Sign(ProductId, ThisMachine, liveMode: null));
+
+            Assert.True(result.Succeeded, result.Message);
+            Assert.True(result.License.LiveMode);
+        }
+
+        [Fact]
+        public void A_live_file_is_unchanged_by_the_default()
+        {
+            var result = LicenseFileImporter.ImportContent(Preferences(), Sign(ProductId, ThisMachine, liveMode: true));
+
+            Assert.True(result.Succeeded, result.Message);
+            Assert.True(result.License.LiveMode);
+        }
+
+        [Theory]
+        [InlineData(HandlerStrategy.Install)]
+        [InlineData(HandlerStrategy.Launch)]
+        public void A_test_mode_license_from_the_server_is_refused_and_never_written(HandlerStrategy strategy)
+        {
+            // the chain every license runs after its signature: parse -> product -> computer -> ...
+            var existing = InstallExisting("<existing/>");
+            var context = new LicHandlingContext(Preferences()) { ContextEnvironment = strategy };
+            context.SetLicenseData(Sign(ProductId, ThisMachine, liveMode: false), isFromServer: true);
+
+            var e = Assert.Throws<Exceptions.TestModeLicenseException>(
+                () => new License.Handlers.LicenseParsingHandler().HandleContext(context));
+
+            Assert.Equal(Exceptions.TestModeLicenseException.DefaultMessage, e.Message);
+            Assert.Equal("<existing/>", File.ReadAllText(existing));
+        }
+
+        [Fact]
+        public void The_opt_in_is_off_unless_the_vendor_sets_it()
+        {
+            var prefs = new PublisherPreferences(_vendorId, ProductId, "PUB_FIXTURE");
+            var testMode = new Models.LicenseModel { LiveMode = false };
+
+            Assert.False(prefs.AllowTestModeLicenses);
+            Assert.True(prefs.RefusesTestMode(testMode));
+            Assert.False(prefs.RefusesTestMode(new Models.LicenseModel()));
+            prefs.AllowTestModeLicenses = true;
+            Assert.False(prefs.RefusesTestMode(testMode));
+        }
+
         // ---------- helpers ----------
 
         private string InstallExisting(string content)
@@ -173,8 +248,9 @@ namespace LicenseManagement.EndUser.Net8.Tests
             return path;
         }
 
-        /// <summary>The fixture licence with product and device id replaced, re-signed like the server signs.</summary>
-        private static string Sign(string productId, string macAddress)
+        /// <summary>The fixture licence with product, device id and LiveMode replaced, re-signed like the
+        /// server signs. <paramref name="liveMode"/> null removes the LiveMode element (an older file).</summary>
+        private static string Sign(string productId, string macAddress, bool? liveMode = true)
         {
             var doc = new XmlDocument { PreserveWhitespace = true };
             doc.LoadXml(Vector("valid-license.xml"));
@@ -182,6 +258,9 @@ namespace LicenseManagement.EndUser.Net8.Tests
             old.ParentNode.RemoveChild(old);
             doc.SelectSingleNode("/License/Product/Id").InnerText = productId;
             doc.SelectSingleNode("/License/Computer/MacAddress").InnerText = macAddress;
+            var live = doc.SelectSingleNode("/License/LiveMode");
+            if (liveMode is bool lm) live.InnerText = lm ? "true" : "false";
+            else live.ParentNode.RemoveChild(live);
 
             using (var rsa = RSA.Create())
             {

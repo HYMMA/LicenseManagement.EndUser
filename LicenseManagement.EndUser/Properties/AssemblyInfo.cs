@@ -35,7 +35,7 @@ using System.Runtime.InteropServices;
 // Keep in step with <version> in nugetSpec.nuspec. AssemblyVersion deliberately stays on
 // the major so consumers need no binding redirect; AssemblyFileVersion is what identifies the
 // release, and publish.yml now fails the build if the two disagree.
-[assembly: AssemblyFileVersion("3.5.0.0")]
+[assembly: AssemblyFileVersion("4.0.0.0")]
 
 // Test project is signed with the same HymmaLm.snk so it can access internals (the *ApiEndPoint
 // classes, the chain handlers, etc.). Public key extracted with `sn -p HymmaLm.snk` then dumped as hex.

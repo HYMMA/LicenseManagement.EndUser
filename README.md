@@ -56,6 +56,21 @@ var preferences = new PublisherPreferences
 };
 ```
 
+#### Test-mode licenses (4.0.0)
+
+Licenses issued by the server's test mode (a test API key) carry `LiveMode` false and are
+**refused by default** (`TestModeLicenseException`; `LicenseImportOutcome.TestModeLicense` for a
+file import), and never written to disk. In your own test builds only, opt in in code:
+
+```csharp
+#if TEST_BUILD
+preferences.AllowTestModeLicenses = true;
+#endif
+```
+
+There is no environment variable, file or registry value for it, so a customer cannot turn it on.
+After upgrading to 4.0.0, test flows that use a test API key need this line.
+
 > The trial period is controlled by the server and embedded in the license file as `TrialEndDate`. If a trial is extended in the dashboard, the updated `TrialEndDate` will be reflected after the client refreshes the license file.
 
 ### 2. Handle License at Installation
@@ -182,6 +197,11 @@ catch (LicenseExpiredException)
 catch (ReceiptExpiredException)
 {
     // Subscription ended
+}
+catch (TestModeLicenseException ex)
+{
+    // A test-mode (sandbox) license in a build without AllowTestModeLicenses
+    Console.WriteLine(ex.Message);
 }
 catch (ApiException ex)
 {
