@@ -5,6 +5,17 @@ All notable changes to this project will be documented in this file.
 The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/),
 and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
 
+## [4.0.1] - 2026-12-08
+
+4.0.0 with the publishing fix; no code change. The 4.0.0 publish was refused by nuget.org (the
+stored API key had expired), so 4.0.1 is the first version on NuGet with the test-mode refusal.
+AssemblyVersion stays 4.0.0.0; only the package and file versions move.
+
+### Fixed
+
+- **NuGet publishing** uses nuget.org trusted publishing (`NuGet/login`, pinned to a commit), and
+  the workflow stops before packing when nugetSpec.nuspec's version differs from the tag.
+
 ## [4.0.0] - 2026-12-08
 
 ### Changed (behaviour change)
